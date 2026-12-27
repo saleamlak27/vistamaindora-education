@@ -1,0 +1,6 @@
+{
+  "name": "VistaMindora Education",
+  "description": "Course marketplace with Google Sign-In, admin asset uploads, automatic PDF/ZIP downloads, and Telebirr, CBE, Grey USA Bank, and PayPal checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

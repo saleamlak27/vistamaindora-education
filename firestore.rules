@@ -1,0 +1,339 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Verified admin identity: requires verified Google email matching smdy12212722@gmail.com
+    function isAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'smdy12212722@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidPaymentMethod(value) {
+      return value in ['TELEBIRR', 'CBE', 'GREY_USA', 'PAYPAL'];
+    }
+
+    function isValidPaymentStatus(value) {
+      return value in ['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'REJECTED', 'REFUNDED', 'PENDING_VERIFICATION', 'COMPLETED'];
+    }
+
+    function isUnlockedStatus(value) {
+      return value == 'PAID' || value == 'COMPLETED';
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('lastStudyDay' in data) || (data.lastStudyDay is string && data.lastStudyDay.size() <= 16)) &&
+             data.totalLearningMinutes is int && data.totalLearningMinutes >= 0 && data.totalLearningMinutes <= 1000000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             data.weeklyMinutes is list && data.weeklyMinutes.size() == 7 &&
+             data.weeklyMinutes[0] is int && data.weeklyMinutes[0] >= 0 && data.weeklyMinutes[0] <= 10080 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 1000 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+             data.instructorName is string && data.instructorName.size() >= 2 && data.instructorName.size() <= 80 &&
+             (!('instructorRole' in data) || (data.instructorRole is string && data.instructorRole.size() <= 80)) &&
+             (!('coverImageBase64' in data) || (data.coverImageBase64 is string && data.coverImageBase64.size() <= 400000)) &&
+             data.priceUsd is number && data.priceUsd >= 0 && data.priceUsd <= 100000 &&
+             data.priceEtb is number && data.priceEtb >= 0 && data.priceEtb <= 10000000 &&
+             data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+             data.durationHours is number && data.durationHours >= 0 && data.durationHours <= 500 &&
+             data.assetFileName is string && data.assetFileName.size() >= 1 && data.assetFileName.size() <= 180 &&
+             data.assetMimeType is string && data.assetMimeType.size() >= 1 && data.assetMimeType.size() <= 120 &&
+             data.assetSizeBytes is int && data.assetSizeBytes > 0 && data.assetSizeBytes <= 10485760 &&
+             data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 30 &&
+             data.published is bool &&
+             data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourseChunk(data) {
+      return data.courseId is string && isValidId(data.courseId) &&
+             data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 29 &&
+             data.dataBase64 is string && data.dataBase64.size() >= 1 && data.dataBase64.size() <= 750000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPurchase(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseId is string && isValidId(data.courseId) &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             data.courseCategory is string && data.courseCategory.size() >= 1 && data.courseCategory.size() <= 40 &&
+             data.instructorName is string && data.instructorName.size() >= 1 && data.instructorName.size() <= 80 &&
+             (!('coverImageBase64' in data) || (data.coverImageBase64 is string && data.coverImageBase64.size() <= 400000)) &&
+             data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
+             data.amountEtb is number && data.amountEtb >= 0 && data.amountEtb <= 10000000 &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.transactionRef is string && data.transactionRef.size() >= 1 && data.transactionRef.size() <= 120 &&
+             isValidPaymentStatus(data.paymentStatus) &&
+             data.assetFileName is string && data.assetFileName.size() >= 1 && data.assetFileName.size() <= 180 &&
+             data.assetMimeType is string && data.assetMimeType.size() >= 1 && data.assetMimeType.size() <= 120 &&
+             data.assetSizeBytes is int && data.assetSizeBytes > 0 && data.assetSizeBytes <= 10485760 &&
+             data.localFileSaved is bool &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseId is string && isValidId(data.courseId) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPaymentOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120 &&
+             data.courseId is string && isValidId(data.courseId) &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
+             data.amountEtb is number && data.amountEtb >= 0 && data.amountEtb <= 10000000 &&
+             data.referenceNumber is string && data.referenceNumber.size() >= 1 && data.referenceNumber.size() <= 120 &&
+             (!('studentReference' in data) || (data.studentReference is string && data.studentReference.size() <= 120)) &&
+             (!('currency' in data) || (data.currency is string && data.currency.size() <= 16)) &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 400)) &&
+             isValidPaymentStatus(data.status) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.orderId is string && isValidId(data.orderId) &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 120 &&
+             data.previousStatus is string && data.previousStatus.size() <= 40 &&
+             data.newStatus is string && isValidPaymentStatus(data.newStatus) &&
+             data.note is string && data.note.size() <= 400 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 300 &&
+             data.readFlag is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. User profiles (PII strictly owner-only)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'totalLearningMinutes', 'dailyStreak', 'weeklyMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'photoUrl', 'totalLearningMinutes', 'dailyStreak', 'lastStudyDay', 'weeklyMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'totalLearningMinutes', 'dailyStreak', 'lastStudyDay', 'weeklyMinutes', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+
+      // 1a. Purchased courses & progress
+      match /purchases/{courseId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        // Students can only create PENDING / PROCESSING records on manual checkout (unless admin verifies,
+        // or server-captured PayPal order). Admin has full verification authority.
+        allow create: if isSignedIn() &&
+                         isValidId(courseId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         incoming().userId == userId &&
+                         incoming().courseId == courseId &&
+                         incoming().keys().hasAll(['userId', 'courseId', 'courseTitle', 'courseCategory', 'instructorName', 'amountUsd', 'amountEtb', 'paymentMethod', 'transactionRef', 'paymentStatus', 'assetFileName', 'assetMimeType', 'assetSizeBytes', 'localFileSaved', 'progressPercent', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'courseId', 'courseTitle', 'courseCategory', 'instructorName', 'coverImageBase64', 'amountUsd', 'amountEtb', 'paymentMethod', 'transactionRef', 'paymentStatus', 'assetFileName', 'assetMimeType', 'assetSizeBytes', 'localFileSaved', 'progressPercent', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidPurchase(incoming()) &&
+                         exists(/databases/$(database)/documents/courses/$(courseId)) &&
+                         (isAdmin() || incoming().paymentStatus in ['PENDING', 'PROCESSING'] || incoming().paymentMethod == 'PAYPAL');
+
+        allow update: if isSignedIn() &&
+                         isValidId(courseId) &&
+                         isValidPurchase(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().courseId == existing().courseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'transactionRef', 'updatedAt'])) ||
+                           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['progressPercent', 'completed', 'localFileSaved', 'updatedAt']))
+                         );
+
+        allow delete: if isAdmin() && isValidId(courseId);
+      }
+
+      // 1b. Bookmarks
+      match /bookmarks/{courseId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         incoming().userId == userId &&
+                         incoming().courseId == courseId &&
+                         incoming().keys().hasAll(['userId', 'courseId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'courseId', 'createdAt']) &&
+                         isValidBookmark(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+    }
+
+    // 2. Courses catalog
+    match /courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(courseId) &&
+                       incoming().keys().hasAll(['title', 'description', 'category', 'instructorName', 'priceUsd', 'priceEtb', 'rating', 'durationHours', 'assetFileName', 'assetMimeType', 'assetSizeBytes', 'chunkCount', 'published', 'createdByEmail', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'category', 'instructorName', 'instructorRole', 'priceUsd', 'priceEtb', 'rating', 'durationHours', 'assetFileName', 'assetMimeType', 'assetSizeBytes', 'chunkCount', 'coverImageBase64', 'published', 'createdByEmail', 'createdAt', 'updatedAt']) &&
+                       isValidCourse(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(courseId) &&
+                       isValidCourse(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'instructorName', 'instructorRole', 'priceUsd', 'priceEtb', 'rating', 'durationHours', 'assetFileName', 'assetMimeType', 'assetSizeBytes', 'chunkCount', 'coverImageBase64', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(courseId);
+
+      // 2a. Protected PDF/ZIP chunks - only unlocked after PAID verification or admin access
+      match /chunks/{chunkId} {
+        allow get: if isAdmin() || (
+          isSignedIn() &&
+          isValidId(courseId) &&
+          isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/purchases/$(courseId)) &&
+          isUnlockedStatus(get(/databases/$(database)/documents/users/$(request.auth.uid)/purchases/$(courseId)).data.paymentStatus)
+        );
+        allow list: if isAdmin();
+
+        allow create: if isAdmin() &&
+                         isValidId(courseId) &&
+                         isValidId(chunkId) &&
+                         incoming().courseId == courseId &&
+                         incoming().keys().hasAll(['courseId', 'chunkIndex', 'dataBase64', 'createdAt']) &&
+                         incoming().keys().hasOnly(['courseId', 'chunkIndex', 'dataBase64', 'createdAt']) &&
+                         isValidCourseChunk(incoming());
+
+        allow update: if isAdmin() &&
+                         isValidId(courseId) &&
+                         isValidId(chunkId) &&
+                         isValidCourseChunk(incoming()) &&
+                         incoming().courseId == existing().courseId &&
+                         incoming().createdAt == existing().createdAt;
+
+        allow delete: if isAdmin() && isValidId(courseId) && isValidId(chunkId);
+      }
+    }
+
+    // 3. Payment orders & immutable audit trail
+    match /payment_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'courseId', 'courseTitle', 'paymentMethod', 'amountUsd', 'amountEtb', 'referenceNumber', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'courseId', 'courseTitle', 'paymentMethod', 'amountUsd', 'amountEtb', 'referenceNumber', 'studentReference', 'currency', 'adminNote', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidPaymentOrder(incoming()) &&
+                       exists(/databases/$(database)/documents/courses/$(incoming().courseId)) &&
+                       (isAdmin() || incoming().status in ['PENDING', 'PROCESSING'] || incoming().paymentMethod == 'PAYPAL');
+
+      allow update: if isAdmin() &&
+                       isValidId(orderId) &&
+                       isValidPaymentOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().courseId == existing().courseId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      // 3a. Append-only audit logs
+      match /audit_logs/{logId} {
+        allow get, list: if isAdmin();
+        allow create: if isSignedIn() &&
+                         isValidId(orderId) &&
+                         isValidId(logId) &&
+                         incoming().orderId == orderId &&
+                         incoming().keys().hasAll(['orderId', 'actorEmail', 'previousStatus', 'newStatus', 'note', 'createdAt']) &&
+                         incoming().keys().hasOnly(['orderId', 'actorEmail', 'previousStatus', 'newStatus', 'note', 'createdAt']) &&
+                         isValidAuditLog(incoming()) &&
+                         (isAdmin() || incoming().newStatus in ['PENDING', 'PROCESSING']);
+        allow update, delete: if false;
+      }
+    }
+
+    // 4. Notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       (incoming().userId == request.auth.uid || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'title', 'message', 'readFlag', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'message', 'readFlag', 'createdAt']) &&
+                       isValidNotification(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       isValidNotification(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['readFlag']);
+
+      allow delete: if isSignedIn() && isValidId(notificationId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

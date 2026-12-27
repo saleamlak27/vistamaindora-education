@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner profile and learning progress statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "email": { "type": "string", "description": "Verified Google account email address." },
+        "displayName": { "type": "string", "description": "Display name from Google profile." },
+        "photoUrl": { "type": "string", "description": "Optional Google avatar URL." },
+        "totalLearningMinutes": { "type": "integer", "description": "Cumulative learning minutes." },
+        "dailyStreak": { "type": "integer", "description": "Consecutive learning days." },
+        "lastStudyDay": { "type": "string", "description": "Optional ISO date string of last study session." },
+        "weeklyMinutes": { "type": "array", "description": "7-element array of minutes studied Mon-Sun." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "displayName", "totalLearningMinutes", "dailyStreak", "weeklyMinutes", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Course listing authored by admin with local asset metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "instructorName": { "type": "string" },
+        "instructorRole": { "type": "string" },
+        "priceUsd": { "type": "number" },
+        "priceEtb": { "type": "number" },
+        "rating": { "type": "number" },
+        "durationHours": { "type": "number" },
+        "assetFileName": { "type": "string" },
+        "assetMimeType": { "type": "string" },
+        "assetSizeBytes": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "coverImageBase64": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "instructorName", "priceUsd", "priceEtb", "rating", "durationHours", "assetFileName", "assetMimeType", "assetSizeBytes", "chunkCount", "published", "createdByEmail", "createdAt", "updatedAt"]
+    },
+    "CourseChunk": {
+      "title": "CourseChunk",
+      "description": "Base64-encoded chunk of a course PDF or ZIP file.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "chunkIndex": { "type": "integer" },
+        "dataBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "chunkIndex", "dataBase64", "createdAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "User course enrollment, payment receipt, download status, and learning progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "courseCategory": { "type": "string" },
+        "instructorName": { "type": "string" },
+        "coverImageBase64": { "type": "string" },
+        "amountUsd": { "type": "number" },
+        "amountEtb": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["TELEBIRR", "CBE", "GREY_USA", "PAYPAL"] },
+        "transactionRef": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "PROCESSING", "PAID", "FAILED", "REJECTED", "REFUNDED", "PENDING_VERIFICATION", "COMPLETED"] },
+        "assetFileName": { "type": "string" },
+        "assetMimeType": { "type": "string" },
+        "assetSizeBytes": { "type": "integer" },
+        "localFileSaved": { "type": "boolean" },
+        "progressPercent": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "courseTitle", "courseCategory", "instructorName", "amountUsd", "amountEtb", "paymentMethod", "transactionRef", "paymentStatus", "assetFileName", "assetMimeType", "assetSizeBytes", "localFileSaved", "progressPercent", "completed", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Saved course bookmark belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "createdAt"]
+    },
+    "PaymentOrder": {
+      "title": "PaymentOrder",
+      "description": "Payment transaction log for user history and admin verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["TELEBIRR", "CBE", "GREY_USA", "PAYPAL"] },
+        "amountUsd": { "type": "number" },
+        "amountEtb": { "type": "number" },
+        "referenceNumber": { "type": "string" },
+        "studentReference": { "type": "string" },
+        "currency": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSING", "PAID", "FAILED", "REJECTED", "REFUNDED", "PENDING_VERIFICATION", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "courseId", "courseTitle", "paymentMethod", "amountUsd", "amountEtb", "referenceNumber", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentAuditLog": {
+      "title": "PaymentAuditLog",
+      "description": "Immutable append-only audit trail entry for a payment order status transition.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "previousStatus": { "type": "string" },
+        "newStatus": { "type": "string", "enum": ["PENDING", "PROCESSING", "PAID", "FAILED", "REJECTED", "REFUNDED", "PENDING_VERIFICATION", "COMPLETED"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "actorEmail", "previousStatus", "newStatus", "note", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped notification item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "readFlag", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated learner profiles and stats."
+    },
+    "/users/{userId}/purchases/{courseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Owner-isolated course enrollments and progress."
+    },
+    "/users/{userId}/bookmarks/{courseId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Owner-isolated saved courses."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Course catalog readable by signed-in learners, managed by admin."
+    },
+    "/courses/{courseId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/CourseChunk" },
+      "description": "Protected PDF/ZIP file chunks readable by admin or buyers with PAID status."
+    },
+    "/payment_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PaymentOrder" },
+      "description": "Payment orders visible to owner and admin for Grey, Telebirr, CBE, and PayPal verification."
+    },
+    "/payment_orders/{orderId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/PaymentAuditLog" },
+      "description": "Immutable audit trail logs readable by admin only."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User-scoped notifications."
+    }
+  }
+}
