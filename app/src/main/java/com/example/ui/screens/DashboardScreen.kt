@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -65,7 +66,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.Course
+import com.example.data.PaymentStatus
 import com.example.data.Purchase
+import com.example.data.SocialMediaLink
 import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.ui.components.BrandLogoBadge
@@ -73,7 +76,10 @@ import com.example.ui.components.CircularMetricCard
 import com.example.ui.components.CourseCatalogCard
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.MyCourseDashboardCard
+import com.example.ui.components.SocialLinksFooterRow
+import com.example.ui.components.TelegramCommunitySection
 import com.example.ui.components.WeeklySplineChart
+import com.example.ui.components.openExternalUrlSafely
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AccentEmerald
 import com.example.ui.theme.AccentSky
@@ -88,6 +94,7 @@ fun DashboardScreen(
     coursesState: UiState<List<Course>>,
     purchasesState: UiState<List<Purchase>>,
     bookmarks: Set<String>,
+    socialLinks: List<SocialMediaLink>,
     unreadNotificationCount: Int,
     searchQuery: String,
     selectedCategory: String,
@@ -97,10 +104,13 @@ fun DashboardScreen(
     onOpenCourseDetail: (Course) -> Unit,
     onOpenMyCourses: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenSocialCenter: () -> Unit,
     onOpenAdminForm: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var showFilterChips by remember { mutableStateOf(false) }
 
     val profile = (userProfileState as? UiState.Success)?.data
@@ -127,7 +137,9 @@ fun DashboardScreen(
     }
 
     val completedCount = remember(purchases) { purchases.count { it.completed } }
-    val inProgressCount = remember(purchases) { purchases.count { !it.completed && it.paymentStatus == "COMPLETED" } }
+    val inProgressCount = remember(purchases) {
+        purchases.count { !it.completed && PaymentStatus.fromRaw(it.paymentStatus).isUnlocked }
+    }
     val totalPurchased = purchases.size
     val totalHoursText = remember(profile) {
         val mins = profile?.totalLearningMinutes ?: 0L
@@ -629,6 +641,23 @@ fun DashboardScreen(
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        // Official Telegram Education Community section
+        item {
+            TelegramCommunitySection(
+                socialLinks = socialLinks,
+                onOpenExternal = { url -> openExternalUrlSafely(context, url, onNotify) }
+            )
+        }
+
+        // Social Media Footer
+        item {
+            SocialLinksFooterRow(
+                links = socialLinks,
+                onLinkClick = { openExternalUrlSafely(context, it.url, onNotify) },
+                onOpenSocialCenter = onOpenSocialCenter
+            )
+        }
+
+        item { Spacer(Modifier.height(72.dp)) }
     }
 }

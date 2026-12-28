@@ -78,7 +78,10 @@ $csrf = Security::csrfToken();
 <div class="container py-4">
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">Payment Reports &amp; Reconciliation</h1>
-    <a class="btn btn-outline-primary btn-sm" href="providers.php">Provider Settings</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="dashboard.php">Admin Dashboard</a>
+      <a class="btn btn-outline-primary btn-sm" href="providers.php">Provider Settings</a>
+    </div>
   </div>
 
   <?php if ($flash !== ''): ?>

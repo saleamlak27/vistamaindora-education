@@ -57,13 +57,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.Announcement
 import com.example.data.AppConfig
+import com.example.data.Conversation
 import com.example.data.Course
+import com.example.data.CourseDiscussion
+import com.example.data.DirectoryUser
 import com.example.data.FileAssetHelper
+import com.example.data.MessageReport
 import com.example.data.PaymentAuditLog
 import com.example.data.PaymentOrder
 import com.example.data.PaymentStatus
+import com.example.data.SocialMediaLink
 import com.example.data.UiState
+import com.example.data.UserRole
 import com.example.ui.components.CourseCoverImage
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.theme.AccentEmerald
@@ -99,6 +106,17 @@ fun AdminPanelScreen(
     onDeleteCourse: (Course) -> Unit,
     onLoadAuditLogs: (String) -> Unit,
     onUpdateOrderStatus: (PaymentOrder, PaymentStatus, String) -> Unit,
+    directoryUsers: List<DirectoryUser>,
+    conversations: List<Conversation>,
+    discussions: List<CourseDiscussion>,
+    reports: List<MessageReport>,
+    socialLinks: List<SocialMediaLink>,
+    announcements: List<Announcement>,
+    onBroadcastAnnouncement: (String, String, String) -> Unit,
+    onUpdateUserRoleOrBlock: (String, UserRole, Boolean) -> Unit,
+    onSaveSocialLink: (SocialMediaLink) -> Unit,
+    onSeedDefaultSocialLinks: () -> Unit,
+    onResolveReport: (String, String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (!isAdmin) {
@@ -197,7 +215,7 @@ fun AdminPanelScreen(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text(if (editingCourse == null) "Course Form" else "Edit Course") },
+                text = { Text(if (editingCourse == null) "Form" else "Edit") },
                 modifier = Modifier.testTag("admin_tab_form")
             )
             Tab(
@@ -211,6 +229,12 @@ fun AdminPanelScreen(
                 onClick = { selectedTab = 2 },
                 text = { Text(if (pendingOrdersCount > 0) "Orders ($pendingOrdersCount)" else "Orders") },
                 modifier = Modifier.testTag("admin_tab_orders")
+            )
+            Tab(
+                selected = selectedTab == 3,
+                onClick = { selectedTab = 3 },
+                text = { Text("Comm") },
+                modifier = Modifier.testTag("admin_tab_comm")
             )
         }
 
@@ -560,6 +584,20 @@ fun AdminPanelScreen(
                 auditLogs = auditLogs,
                 onLoadAuditLogs = onLoadAuditLogs,
                 onUpdateOrderStatus = onUpdateOrderStatus
+            )
+
+            3 -> AdminCommTab(
+                directoryUsers = directoryUsers,
+                conversations = conversations,
+                discussions = discussions,
+                reports = reports,
+                socialLinks = socialLinks,
+                announcements = announcements,
+                onBroadcastAnnouncement = onBroadcastAnnouncement,
+                onUpdateUserRoleOrBlock = onUpdateUserRoleOrBlock,
+                onSaveSocialLink = onSaveSocialLink,
+                onSeedDefaultSocialLinks = onSeedDefaultSocialLinks,
+                onResolveReport = onResolveReport
             )
         }
     }

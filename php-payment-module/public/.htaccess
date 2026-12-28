@@ -1,0 +1,14 @@
+# Protect VistaMindora Education PHP public folder and route clean /community path
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^community/?$ community.php [L,QSA]
+  RewriteRule ^examinations/?$ exams.php [L,QSA]
+  RewriteRule ^chat/?$ chat.php [L,QSA]
+  RewriteRule ^my-learning/?$ my_learning.php [L,QSA]
+</IfModule>
+
+<FilesMatch "\.(env|sql|log|bak|ini)$">
+  Require all denied
+</FilesMatch>

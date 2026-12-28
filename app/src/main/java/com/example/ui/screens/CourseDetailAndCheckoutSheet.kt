@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,6 +73,7 @@ import com.example.data.PaymentProviderRegistry
 import com.example.data.PaymentStatus
 import com.example.data.Purchase
 import com.example.ui.components.CourseCoverImage
+import com.example.ui.components.shareCourseIntent
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AccentAmberSoft
 import com.example.ui.theme.AccentEmerald
@@ -119,12 +121,24 @@ fun CourseDetailAndCheckoutScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.testTag("checkout_back_button")) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("checkout_back_button")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+                Spacer(Modifier.width(4.dp))
+                Text("Course Details & Checkout", style = MaterialTheme.typography.titleLarge)
             }
-            Spacer(Modifier.width(4.dp))
-            Text("Course Details & Checkout", style = MaterialTheme.typography.titleLarge)
+            IconButton(
+                onClick = { shareCourseIntent(context, course) },
+                modifier = Modifier.testTag("share_course_button")
+            ) {
+                Icon(Icons.Outlined.Share, contentDescription = "Share course", tint = VioletPrimary)
+            }
         }
 
         // Course Summary Card

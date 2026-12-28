@@ -222,3 +222,80 @@ test("User profile isolation and partial updates", async () => {
     })
   );
 });
+
+test("Private conversation access is strictly participant-only and admin", async () => {
+  const now = new Date(Date.now() - 2000);
+  const buyerDb = testEnv.authenticatedContext(BUYER_UID, { email: "buyer@gmail.com", email_verified: true }).firestore();
+  const otherDb = testEnv.authenticatedContext(OTHER_UID, { email: "other@gmail.com", email_verified: true }).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true }).firestore();
+
+  await assertSucceeds(
+    buyerDb.collection("conversations").doc("conv_1").set({
+      participantIds: [BUYER_UID, ADMIN_UID],
+      participantNames: { [BUYER_UID]: "Student", [ADMIN_UID]: "Admin" },
+      participantRoles: { [BUYER_UID]: "STUDENT", [ADMIN_UID]: "SUPER_ADMIN" },
+      topic: "Support",
+      lastMessage: "Hello",
+      lastSenderId: BUYER_UID,
+      unreadCounts: { [BUYER_UID]: 0, [ADMIN_UID]: 1 },
+      typing: {},
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Third party cannot read or list conversation
+  await assertFails(otherDb.collection("conversations").doc("conv_1").get());
+  // Admin can read
+  await assertSucceeds(adminDb.collection("conversations").doc("conv_1").get());
+
+  // Non-admin cannot self-escalate role in directory_users
+  await assertFails(
+    otherDb.collection("directory_users").doc(OTHER_UID).set({
+      userId: OTHER_UID,
+      displayName: "Sneaky",
+      role: "SUPER_ADMIN",
+      online: true,
+      blocked: false,
+      updatedAt: now,
+    })
+  );
+});
+
+test("Social media links block unsafe javascript URLs and non-admin edits", async () => {
+  const now = new Date(Date.now() - 2000);
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true }).firestore();
+  const buyerDb = testEnv.authenticatedContext(BUYER_UID, { email: "buyer@gmail.com", email_verified: true }).firestore();
+
+  await assertFails(
+    buyerDb.collection("social_media_links").doc("telegram_community").set({
+      platform: "TELEGRAM_COMMUNITY",
+      label: "Telegram",
+      url: "https://t.me/NSWBG_Tech",
+      enabled: true,
+      sortOrder: 1,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    adminDb.collection("social_media_links").doc("bad_link").set({
+      platform: "BAD",
+      label: "Bad",
+      url: "javascript:alert(1)",
+      enabled: true,
+      sortOrder: 9,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("social_media_links").doc("telegram_community").set({
+      platform: "TELEGRAM_COMMUNITY",
+      label: "Telegram Community",
+      url: "https://t.me/NSWBG_Tech",
+      enabled: true,
+      sortOrder: 1,
+      updatedAt: now,
+    })
+  );
+});
+

@@ -155,6 +155,8 @@ data class NotificationItem(
     val title: String = "",
     val message: String = "",
     val readFlag: Boolean = false,
+    val category: String = "SYSTEM",
+    val targetId: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 

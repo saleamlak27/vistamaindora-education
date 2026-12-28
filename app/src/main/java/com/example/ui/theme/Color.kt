@@ -26,6 +26,7 @@ val AccentSky = Color(0xFF0EA5E9)
 val AccentSkySoft = Color(0xFFE0F2FE)
 val AccentRose = Color(0xFFEF4444)
 val AccentRoseSoft = Color(0xFFFEE2E2)
+val TelegramBlue = Color(0xFF229ED9)
 
 val DarkBackground = Color(0xFF0F0C1D)
 val DarkSurface = Color(0xFF19152E)

@@ -139,9 +139,151 @@
         "title": { "type": "string" },
         "message": { "type": "string" },
         "readFlag": { "type": "boolean" },
+        "category": { "type": "string", "enum": ["PAYMENT", "MESSAGE", "ANNOUNCEMENT", "DISCUSSION", "SUPPORT", "SYSTEM"] },
+        "targetId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "title", "message", "readFlag", "createdAt"]
+    },
+    "DirectoryUser": {
+      "title": "DirectoryUser",
+      "description": "Non-PII directory entry with role and presence status for real-time messaging.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMINISTRATOR", "TEACHER", "STUDENT", "REGISTRAR", "FINANCE_OFFICER"] },
+        "online": { "type": "boolean" },
+        "blocked": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "online", "blocked", "updatedAt"]
+    },
+    "SocialMediaLink": {
+      "title": "SocialMediaLink",
+      "description": "Admin-managed social media platform link.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string" },
+        "label": { "type": "string" },
+        "url": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "label", "url", "enabled", "sortOrder", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Real-time private conversation metadata with participant isolation.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantRoles": { "type": "object" },
+        "topic": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "unreadCounts": { "type": "object" },
+        "typing": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "participantNames", "participantRoles", "topic", "lastMessage", "lastSenderId", "unreadCounts", "typing", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message with optional validated attachment inside a conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "text": { "type": "string" },
+        "attachmentName": { "type": "string" },
+        "attachmentMimeType": { "type": "string" },
+        "attachmentSizeBytes": { "type": "integer" },
+        "attachmentBase64": { "type": "string" },
+        "readBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participantIds", "senderId", "senderName", "senderRole", "text", "readBy", "createdAt"]
+    },
+    "CourseDiscussion": {
+      "title": "CourseDiscussion",
+      "description": "Course-scoped community post, question, or pinned announcement.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["QUESTION", "DISCUSSION", "ANNOUNCEMENT"] },
+        "pinned": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "replyCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "courseTitle", "authorId", "authorName", "authorRole", "title", "body", "type", "pinned", "locked", "replyCount", "createdAt", "updatedAt"]
+    },
+    "DiscussionReply": {
+      "title": "DiscussionReply",
+      "description": "Threaded reply inside a course discussion.",
+      "type": "object",
+      "properties": {
+        "discussionId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "body": { "type": "string" },
+        "isOfficialAnswer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["discussionId", "courseId", "authorId", "authorName", "authorRole", "body", "isOfficialAnswer", "createdAt"]
+    },
+    "MessageReport": {
+      "title": "MessageReport",
+      "description": "Moderation report submitted for abusive content.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["MESSAGE", "DISCUSSION", "REPLY", "USER"] },
+        "targetId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "reportedUserId": { "type": "string" },
+        "reason": { "type": "string" },
+        "excerpt": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reporterName", "targetType", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Admin role-targeted broadcast announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "targetRole", "authorId", "authorName", "createdAt"]
     }
   },
   "firestore": {
@@ -176,6 +318,38 @@
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
       "description": "User-scoped notifications."
+    },
+    "/directory_users/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryUser" },
+      "description": "Non-PII directory of users for messaging and presence."
+    },
+    "/social_media_links/{linkId}": {
+      "schema": { "$ref": "#/entities/SocialMediaLink" },
+      "description": "Admin-managed social media platform links."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Participant-isolated real-time conversations."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside participant-isolated conversations."
+    },
+    "/course_discussions/{discussionId}": {
+      "schema": { "$ref": "#/entities/CourseDiscussion" },
+      "description": "Course discussion community threads."
+    },
+    "/course_discussions/{discussionId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/DiscussionReply" },
+      "description": "Threaded replies to course discussions."
+    },
+    "/message_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/MessageReport" },
+      "description": "Content moderation reports."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Admin broadcast announcements targeting roles."
     }
   }
 }
